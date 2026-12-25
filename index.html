@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#070d1d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Una carta para ti esta Navidad ✨</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Tipografías románticas y legibles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tone.js para campanitas suaves (sin archivos externos) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: manipulation;
+            font-family: 'Quicksand', sans-serif;
+            background: #070d1d;
+            color: #f8fafc;
+        }
+
+        .font-script {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        .font-serif-elegant {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Capas de fondo con transición suave tipo cine */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transform: scale(1.06);
+            transition: opacity 1.6s ease-in-out, transform 8s ease-out;
+            z-index: 0;
+        }
+
+        .bg-layer.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Velo oscuro cálido para asegurar lectura perfecta en celular */
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.2) 0%, rgba(7, 13, 29, 0.45) 65%, rgba(4, 10, 22, 0.65) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Canvas de nieve y confeti */
+        #snowCanvas, #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #snowCanvas { z-index: 2; }
+        #confettiCanvas { z-index: 30; }
+
+        /* Contenedor principal con soporte para notch/safe-area */
+        .app-shell {
+            position: relative;
+            z-index: 10;
+            height: 100dvh;
+            width: 100%;
+            padding-top: max(1rem, env(safe-area-inset-top));
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+            padding-left: max(1rem, env(safe-area-inset-left));
+            padding-right: max(1rem, env(safe-area-inset-right));
+        }
+
+        /* Tarjeta de cristal (Glassmorphism) */
+        .glass-card {
+            background: rgba(12, 18, 34, 0.40);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(253, 230, 138, 0.25);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        /* Cursor dorado de máquina de escribir */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.15em;
+            background-color: #fde68a;
+            margin-left: 3px;
+            vertical-align: -0.18em;
+            animation: blink 0.8s steps(2, start) infinite;
+            box-shadow: 0 0 8px rgba(253, 230, 138, 0.8);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Animación de entrada */
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .fade-up {
+            animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Scroll interno suave si un párrafo es largo */
+        .custom-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(253, 230, 138, 0.35);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dos capas de fondo para hacer crossfade suave entre imágenes -->
+    <div id="bgLayerA" class="bg-layer active"></div>
+    <div id="bgLayerB" class="bg-layer"></div>
+    <div class="bg-overlay"></div>
+
+    <!-- Nieve cayendo suavemente -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+    <!-- Confeti / chispas doradas para el final -->
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+    <!-- Música de fondo (pon tu archivo .m4a en la carpeta y cambia el src) -->
+    <audio id="bgMusic" src="musica.m4a" loop preload="auto"></audio>
+
+    <!-- Interfaz principal -->
+    <main class="app-shell flex flex-col items-center justify-between max-w-xl mx-auto">
+
+        <!-- Barra superior: progreso tipo historias + botón de sonido -->
+        <header class="w-full flex flex-col gap-3">
+            <!-- Segmentos de progreso -->
+            <div id="progressBars" class="w-full flex items-center gap-1.5 px-1 hidden"></div>
+
+            <div class="w-full flex items-center justify-between px-1">
+                <span class="text-xs tracking-[0.18em] uppercase text-amber-200/85 font-semibold">
+                    Navidad 2026
+                </span>
+                <button id="soundToggleBtn" type="button"
+                    class="glass-card rounded-full px-3 py-1.5 text-xs text-amber-100 flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                    aria-label="Activar o silenciar sonido">
+                    <span id="soundIcon">🔊</span>
+                    <span id="soundLabel">Sonido</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- PANTALLA 1: PORTADA / SOBRE NAVIDEÑO -->
+        <section id="introScreen" class="w-full flex-1 flex flex-col items-center justify-center text-center px-2 fade-up">
+            <div class="glass-card rounded-[2rem] p-7 sm:p-10 w-full max-w-md space-y-6">
+                <div class="w-20 h-20 mx-auto rounded-full bg-amber-400/15 border border-amber-300/40 flex items-center justify-center text-4xl shadow-[0_0_30px_rgba(251,191,36,0.2)]">
+                    💌
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-xs uppercase tracking-[0.22em] text-amber-300 font-semibold">
+                        Un regalo especial
+                    </p>
+                    <h1 class="font-script text-5xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-200 to-amber-400 leading-tight">
+                        Para ti, mi niña hermosa
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-200/90 leading-relaxed pt-1">
+                        Preparé una pequeña carta desde lo mas profundo de mi corazón. Ponte cómoda y disfrútala.
+                    </p>
+                </div>
+
+                <button id="startBtn" type="button"
+                    class="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-500/30 active:scale-95 transition cursor-pointer">
+                    Abrir mi carta ✨
+                </button>
+            </div>
+        </section>
+
+        <!-- PANTALLA 2: PRESENTACIÓN / CARTA ESCRIBIÉNDOSE -->
+        <section id="storyScreen" class="hidden w-full flex-1 flex flex-col items-center justify-center py-3 min-h-0">
+            <article class="glass-card w-full rounded-[2rem] p-6 sm:p-8 flex flex-col max-h-full fade-up">
+                <!-- Etiqueta y título de la diapositiva -->
+                <div class="mb-4 text-center">
+                    <span id="slideBadge" class="inline-block text-[11px] uppercase tracking-[0.2em] text-amber-300 font-semibold mb-1.5"></span>
+                    <h2 id="slideTitle" class="font-serif-elegant text-2xl sm:text-3xl text-amber-100 leading-snug"></h2>
+                </div>
+
+                <!-- Texto con efecto máquina de escribir -->
+                <div id="textContainer" class="flex-1 overflow-y-auto custom-scroll pr-1 min-h-[160px] flex flex-col justify-center">
+                    <p class="text-base sm:text-lg text-slate-100 leading-relaxed whitespace-pre-line font-normal text-center">
+                        <span id="typedText"></span><span id="cursor" class="typing-cursor"></span>
+                    </p>
+                    <p id="slideSignature" class="hidden font-script text-3xl sm:text-4xl text-amber-200 text-center mt-5 fade-up"></p>
+                </div>
+
+                <!-- Botón discreto para completar el texto al instante -->
+                <div class="mt-4 flex justify-center min-h-[28px]">
+                    <button id="skipTypingBtn" type="button"
+                        class="text-xs text-amber-200/75 hover:text-amber-200 underline underline-offset-4 transition cursor-pointer">
+                        Mostrar texto completo
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Controles inferiores (solo visibles en la presentación) -->
+        <footer id="storyControls" class="hidden w-full pt-2 flex items-center justify-between gap-3">
+            <button id="prevBtn" type="button"
+                class="glass-card rounded-full px-5 py-3 text-sm font-semibold text-slate-100 active:scale-95 transition disabled:opacity-35 cursor-pointer">
+                ← Anterior
+            </button>
+
+            <span id="slideCounter" class="text-xs text-amber-100/80 font-medium tracking-wider">
+                1 / 5
+            </span>
+
+            <button id="nextBtn" type="button"
+                class="rounded-full px-6 py-3 text-sm font-bold bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 active:scale-95 transition cursor-pointer">
+                Siguiente →
+            </button>
+        </footer>
+
+        <!-- Pie discreto en la portada -->
+        <footer id="introFooter" class="w-full text-center text-xs text-slate-300/65 pt-2">
+            Hecho con todo mi amor y adoración para Byany ✨
+        </footer>
+
+    </main>
+
+    <script>
+        /* =====================================================================
+           PERSONALIZA AQUÍ TU CARTA Y TUS IMÁGENES DE FONDO
+           =====================================================================
+           Solo cambia los textos de cada "SLIDE" y pega las URLs de tus fotos
+           en el campo "image" (puedes usar fotos tuyas o dejar las de ejemplo).
+        */
+        const SLIDES = [
+            {
+                badge: "Capítulo I · El inicio",
+                title: "Feliz Navidad, mi amor",
+                image: "Fotos/foto1.jpg",
+                text: "Quiero que sepas que esta Navidad tiene un brillo distinto porque estás en mi vida.\n\nNo hace falta ningún regalo grande bajo el árbol cuando mi mejor y mayor regalo eres tú y los momentos tan felices que hemos compartido en estos meses."
+            },
+            {
+                badge: "Capítulo II · Nuestros recuerdos",
+                title: "Lo bonito de caminar contigo",
+                image: "Fotos/foto2.jpg",
+                text: "Gracias por cada risa que me saca del estrés, por las pláticas que se alargan sin darnos cuenta, por tantos besos y abrazos y por convertir los días normales en momentos que quiero recordar siempre."
+            },
+            {
+                badge: "Capítulo III · Lo que admiro de ti",
+                title: "Tu luz propia",
+                image: "Fotos/foto3.jpg",
+                text: "Admiro tu corazón tan noble, tu forma de ver el mundo, la fuerza con la que enfrentas todo, tu inteligencia, tus múltiples talentos y cada parte de tu persona que en todo el tiempo compartido no he encontrado algo que no me guste de ti.\n\nEstar a tu lado me inspira a ser una mejor persona cada día."
+            },
+            {
+                badge: "Capítulo IV · Los pequeños detalles",
+                title: "Lo que más me enamora",
+                image: "Fotos/foto4.jpg",
+                text: "No solo te quiero en los días especiales, también me encanta tu sonrisa en cada foto y cada que te lleno de besos, tu forma de emocionarte por las cosas sencillas y hasta la manera en que me escuchas con atención."
+            },
+            {
+                badge: "Capítulo V · Risas y locuras",
+                title: "Nuestros mejores momentos",
+                image: "Fotos/foto5.jpeg",
+                text: "A tu lado hasta el plan más improvisado termina siendo una anécdota inolvidable.\n\nGracias por seguirme la corriente, por los chistes que solo nosotros entendemos, por hacerme reír tanto y por las pláticas tan profundas sobre diversos temas que me ayudan a poder abrir mi mente."
+            },
+            {
+                badge: "Capítulo VI · Mi lugar seguro",
+                title: "Donde encuentro paz",
+                image: "Fotos/foto6.jpg",
+                text: "Cuando el día se pone pesado o todo va demasiado rápido, pensar en ti o abrazarte o ver una foto tuya hace que todo se calme.\n\nNo importa dónde estemos, si estoy contigo me siento en mi lugar seguro, en el lugar más cálido del planeta, en mi hogar."
+            },
+            {
+                badge: "Capítulo VII · Planes pendientes",
+                title: "Todo lo que nos falta vivir",
+                image: "Fotos/foto7.jpeg",
+                text: "Me emociona muchísimo pensar en los viajes que vamos a hacer, los lugares nuevos que vamos a conocer, las fotos que nos faltan, las citas, besos y abrazos pendientes, y en todas las metas y logros que quiero cumplir a tu lado."
+            },
+            {
+                badge: "Capítulo VIII · Promesas para ti",
+                title: "Mi compromiso",
+                image: "Fotos/foto8.jpeg",
+                text: "Te prometo cuidarte, respetarte, ser un mejor hombre, ser tu apoyo cuando lo necesites, procurarte, serte fiel por toda la eternidad, y nunca dar por sentado lo afortunado que soy de tenerte a mi lado."
+            },
+            {
+                badge: "Capítulo IX · Un deseo",
+                title: "Para el año que viene",
+                image: "Fotos/foto9.jpeg",
+                text: "Mi deseo esta noche es muy sencillo: seguir coleccionando aventuras contigo, celebrar tus logros, abrazarte fuerte en los días difíciles y seguir eligiéndonos siempre."
+            },
+            {
+                badge: "Capítulo X · Final",
+                title: "Te amo mucho",
+                image: "Fotos/foto10.jpeg",
+                text: "Le agradezco a Dios por tu vida, por crear y poner un corazón tan hermoso.\n\nY a ti te doy gracias por existir, por tu paciencia y por dejarme ser parte de tu historia y poder compartir momentos de tristeza y felicidad.",
+                signature: "Con todo mi amor, siempre tuyo Omar. ❤️"
+            }
+        ];
+
+        /* =====================================================================
+           ESTADO Y ELEMENTOS DEL DOM
+           ===================================================================== */
+        let currentIndex = 0;
+        let typingTimer = null;
+        let isTyping = false;
+        let soundEnabled = true;
+        let synth = null;
+        let activeBg = "A";
+
+        const bgLayerA = document.getElementById("bgLayerA");
+        const bgLayerB = document.getElementById("bgLayerB");
+        const bgMusic = document.getElementById("bgMusic");
+        const progressBars = document.getElementById("progressBars");
+        const introScreen = document.getElementById("introScreen");
+        const introFooter = document.getElementById("introFooter");
+        const storyScreen = document.getElementById("storyScreen");
+        const storyControls = document.getElementById("storyControls");
+
+        const slideBadge = document.getElementById("slideBadge");
+        const slideTitle = document.getElementById("slideTitle");
+        const typedText = document.getElementById("typedText");
+        const cursor = document.getElementById("cursor");
+        const slideSignature = document.getElementById("slideSignature");
+        const skipTypingBtn = document.getElementById("skipTypingBtn");
+        const slideCounter = document.getElementById("slideCounter");
+        const prevBtn = document.getElementById("prevBtn");
+        const nextBtn = document.getElementById("nextBtn");
+
+        /* =====================================================================
+           SONIDO SUAVE CON TONE.JS
+           ===================================================================== */
+        function playChime(type = "page") {
+            if (!soundEnabled || typeof Tone === "undefined") return;
+            try {
+                if (Tone.context.state !== "running") Tone.start();
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.03, decay: 0.45, sustain: 0.1, release: 1.4 },
+                        volume: -14
+                    }).toDestination();
+                }
+                const now = Tone.now();
+                if (type === "page") {
+                    synth.triggerAttackRelease("E5", "8n", now);
+                    synth.triggerAttackRelease("B5", "8n", now + 0.08);
+                } else if (type === "final") {
+                    ["C5", "E5", "G5", "B5", "D6"].forEach((note, i) => {
+                        synth.triggerAttackRelease(note, "2n", now + i * 0.08);
+                    });
+                }
+            } catch (e) {
+                console.warn("Audio no disponible:", e);
+            }
+        }
+
+        document.getElementById("soundToggleBtn").addEventListener("click", () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById("soundIcon").textContent = soundEnabled ? "🔊" : "🔇";
+            document.getElementById("soundLabel").textContent = soundEnabled ? "Sonido" : "Silencio";
+            if (bgMusic) {
+                if (soundEnabled) {
+                    bgMusic.play().catch(() => {});
+                } else {
+                    bgMusic.pause();
+                }
+            }
+        });
+
+        /* =====================================================================
+           NIEVE SUAVE EN CANVAS
+           ===================================================================== */
+        const snowCanvas = document.getElementById("snowCanvas");
+        const snowCtx = snowCanvas.getContext("2d");
+        let snowflakes = [];
+
+        function resizeCanvases() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function initSnow() {
+            snowflakes = [];
+            const count = window.innerWidth < 640 ? 45 : 75;
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: Math.random() * 2.5 + 0.8,
+                    speedY: Math.random() * 0.9 + 0.35,
+                    drift: (Math.random() - 0.5) * 0.35,
+                    opacity: Math.random() * 0.65 + 0.25
+                });
+            }
+        }
+
+        /* =====================================================================
+           LÓGICA DE LA PRESENTACIÓN Y EFECTO MÁQUINA DE ESCRIBIR
+           ===================================================================== */
+        function renderProgressBars(activeIdx) {
+            progressBars.innerHTML = "";
+            SLIDES.forEach((_, idx) => {
+                const bar = document.createElement("div");
+                bar.className = `h-1 flex-1 rounded-full transition-all duration-500 ${
+                    idx <= activeIdx ? "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.7)]" : "bg-white/25"
+                }`;
+                progressBars.appendChild(bar);
+            });
+        }
+
+        function setBackgroundImage(url) {
+            const incoming = activeBg === "A" ? bgLayerB : bgLayerA;
+            const outgoing = activeBg === "A" ? bgLayerA : bgLayerB;
+            incoming.style.backgroundImage = `url('${url}')`;
+            incoming.classList.add("active");
+            outgoing.classList.remove("active");
+            activeBg = activeBg === "A" ? "B" : "A";
+        }
+
+        function typeText(text, signature) {
+            clearInterval(typingTimer);
+            typedText.textContent = "";
+            slideSignature.classList.add("hidden");
+            slideSignature.textContent = "";
+            cursor.classList.remove("hidden");
+            skipTypingBtn.classList.remove("hidden");
+            isTyping = true;
+
+            let i = 0;
+            typingTimer = setInterval(() => {
+                if (i < text.length) {
+                    typedText.textContent += text.charAt(i);
+                    i++;
+                } else {
+                    finishTyping(text, signature);
+                }
+            }, 34);
+        }
+
+        function finishTyping(text, signature) {
+            clearInterval(typingTimer);
+            isTyping = false;
+            typedText.textContent = text;
+            cursor.classList.add("hidden");
+            skipTypingBtn.classList.add("hidden");
+            if (signature) {
+                slideSignature.textContent = signature;
+                slideSignature.classList.remove("hidden");
+            }
+        }
+
+        function showSlide(index) {
+            currentIndex = index;
+            const slide = SLIDES[index];
+
+            renderProgressBars(index);
+            setBackgroundImage(slide.image);
+
+            slideBadge.textContent = slide.badge;
+            slideTitle.textContent = slide.title;
+            slideCounter.textContent = `${index + 1} / ${SLIDES.length}`;
+
+            prevBtn.disabled = index === 0;
+            nextBtn.textContent = index === SLIDES.length - 1 ? "Volver a leer ↺" : "Siguiente →";
+
+            playChime(index === SLIDES.length - 1 ? "final" : "page");
+            if (index === SLIDES.length - 1) {
+                launchConfetti();
+            }
+
+            typeText(slide.text, slide.signature);
+        }
+
+        /* =====================================================================
+           EVENTOS DE BOTONES
+           ===================================================================== */
+        document.getElementById("startBtn").addEventListener("click", () => {
+            introScreen.classList.add("hidden");
+            introFooter.classList.add("hidden");
+            progressBars.classList.remove("hidden");
+            storyScreen.classList.remove("hidden");
+            storyControls.classList.remove("hidden");
+            if (bgMusic && soundEnabled) {
+                bgMusic.volume = 0.4; // Volumen suave (0.0 a 1.0)
+                bgMusic.play().catch(() => {});
+            }
+            showSlide(0);
+        });
+
+        skipTypingBtn.addEventListener("click", () => {
+            if (isTyping) {
+                const slide = SLIDES[currentIndex];
+                finishTyping(slide.text, slide.signature);
+            }
+        });
+
+        prevBtn.addEventListener("click", () => {
+            if (currentIndex > 0) {
+                showSlide(currentIndex - 1);
+            }
+        });
+
+        nextBtn.addEventListener("click", () => {
+            if (currentIndex < SLIDES.length - 1) {
+                showSlide(currentIndex + 1);
+            } else {
+                showSlide(0);
+            }
+        });
+
+        function drawSnow() {
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            snowflakes.forEach(f => {
+                snowCtx.beginPath();
+                snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                snowCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                snowCtx.fill();
+
+                f.y += f.speedY;
+                f.x += f.drift + Math.sin(f.y * 0.01) * 0.2;
+
+                if (f.y > snowCanvas.height + 5) {
+                    f.y = -5;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+            });
+            requestAnimationFrame(drawSnow);
+        }
+
+        /* =====================================================================
+           CONFETI DORADO AL FINAL DE LA CARTA
+           ===================================================================== */
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const confettiCtx = confettiCanvas.getContext("2d");
+        let confettiParticles = [];
+        let confettiRunning = false;
+
+        function launchConfetti() {
+            const colors = ["#fde68a", "#f6d365", "#ffffff", "#fca5a5", "#f9a8d4"];
+            for (let i = 0; i < 90; i++) {
+                confettiParticles.push({
+                    x: confettiCanvas.width / 2 + (Math.random() - 0.5) * 120,
+                    y: confettiCanvas.height * 0.32,
+                    vx: (Math.random() - 0.5) * 9,
+                    vy: (Math.random() - 1.1) * 8.5,
+                    size: Math.random() * 5.5 + 2.5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    gravity: 0.15,
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 10,
+                    life: 1
+                });
+            }
+            if (!confettiRunning) {
+                confettiRunning = true;
+                requestAnimationFrame(drawConfetti);
+            }
+        }
+
+        function drawConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles = confettiParticles.filter(p => p.life > 0);
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.rotation += p.rotSpeed;
+                p.life -= 0.01;
+
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                confettiCtx.globalAlpha = Math.max(0, p.life);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                confettiCtx.restore();
+            });
+
+            if (confettiParticles.length > 0) {
+                requestAnimationFrame(drawConfetti);
+            } else {
+                confettiRunning = false;
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /* =====================================================================
+           INICIALIZACIÓN
+           ===================================================================== */
+        window.addEventListener("resize", () => {
+            resizeCanvases();
+            initSnow();
+        });
+
+        window.onload = function () {
+            resizeCanvases();
+            initSnow();
+            bgLayerA.style.backgroundImage = `url('${SLIDES[0].image}')`;
+            drawSnow();
+        };
+    </script>
+</body>
+</html>
